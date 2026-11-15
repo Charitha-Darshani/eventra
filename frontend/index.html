@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eventra</title>
+<style>
+:root{--c:#5b3df5;--bg:#f6f7fb;--b:#e3e5ee}*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:var(--bg);color:#1c1e2b}
+header{background:#fff;border-bottom:1px solid var(--b);padding:10px 20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}header b{color:var(--c);font-size:18px;margin-right:14px}
+header button.tab{background:none;border:0;padding:7px 11px;border-radius:7px;cursor:pointer;color:#555}header button.tab.on{background:var(--c);color:#fff}
+main{max-width:1100px;margin:18px auto;padding:0 16px}.card{background:#fff;border:1px solid var(--b);border-radius:10px;padding:14px;margin-bottom:14px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#555}
+input,select{padding:7px;border:1px solid var(--b);border-radius:6px;min-width:130px}button{background:var(--c);color:#fff;border:0;padding:8px 14px;border-radius:7px;cursor:pointer}
+button.sm{padding:4px 9px;font-size:12px;margin-right:4px}button.red{background:#d33}button.gray{background:#777}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--b);border-radius:10px;margin-bottom:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--b)}th{font-size:12px;color:#666;background:#fafbff}
+.badge{padding:2px 8px;border-radius:10px;background:#eceaff;color:var(--c);font-size:11px;font-weight:600}.APPROVED,.VERIFIED,.ACCEPTED,.COMPLETED,.CONFIRMED,.ACTIVE{background:#dcf5e4;color:#16803c}.REJECTED,.CANCELLED,.EXPIRED,.SUSPENDED,.DELAYED{background:#fde3e3;color:#c22}.PENDING,.SUBMITTED,.SENT,.DRAFT{background:#fff1d6;color:#a76500}
+.auth{max-width:380px;margin:60px auto}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.muted{color:#777;font-size:12px}.unread{font-weight:600}
+</style></head><body><div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="app.js"></script></body></html>
