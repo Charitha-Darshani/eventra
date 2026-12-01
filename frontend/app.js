@@ -82,7 +82,7 @@ const TABS = {
 };
 function Auth({ onLogin }) {
   const [reg, setReg] = useState(false);
-  return h`<div class="card auth"><h2 style="color:#5b3df5">Eventra</h2>
+  return h`<div class="card auth"><h2 style=${{ color: '#5b3df5' }}>Eventra</h2>
     <${Form} label=${reg ? 'Register' : 'Login'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
       fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
     <p><a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Have an account? Login' : 'New here? Register'}</a></p>
@@ -92,6 +92,6 @@ function App() {
   const [user, setUser] = useState(() => localStorage.user ? JSON.parse(localStorage.user) : null), [tab, setTab] = useState(0);
   if (!user) return h`<${Auth} onLogin=${setUser} />`;
   const tabs = TABS[user.role], Page = tabs[tab][1];
-  return h`<div><header><b>Eventra</b>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}>${t[0]}</button>`)}<span style="margin-left:auto" class=muted>${user.name} (${user.role})</span><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></header><main><${Page} key=${tab} user=${user} /></main></div>`;
+  return h`<div><header><b>Eventra</b>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}>${t[0]}</button>`)}<span style=${{ marginLeft: 'auto' }} class=muted>${user.name} (${user.role})</span><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></header><main><${Page} key=${tab} user=${user} /></main></div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} />`);
