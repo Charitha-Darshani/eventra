@@ -32,7 +32,7 @@ Seeded accounts: `planner@eventra.com / Planner@123`, `admin@eventra.com / Admin
 5. Customer: Browse Services → choose event → Request booking.
 6. Provider: Booking Requests → Approve (event moves to PLANNING, a task is auto-added).
 7. Planner: Quotations → create from approved bookings → Send. Customer accepts.
-8. Customer: Pay (manual, status SUBMITTED). Planner: Payment Verification → Verify (receipt issued; event → CONFIRMED once the advance is paid).
+8. Customer: Pay by bank transfer, cash, or other method (status SUBMITTED, then planner verification), or choose Credit/Debit Card to open secure Stripe Checkout. Successful card payments are automatically confirmed; failed and cancelled attempts are recorded automatically.
 9. Planner manages tasks and moves the event to COMPLETED.
 
 ### Failure demo
@@ -40,7 +40,10 @@ Seeded accounts: `planner@eventra.com / Planner@123`, `admin@eventra.com / Admin
 
 ## Status flows (enforced server-side)
 Events: DRAFT→SUBMITTED→UNDER_REVIEW→ACCEPTED→PLANNING→CONFIRMED→COMPLETED (+REJECTED/CANCELLED).
-Quotations: DRAFT→SENT→ACCEPTED/REJECTED/EXPIRED/REVISED (changes create a new version). Payments: SUBMITTED→VERIFIED/REJECTED.
+Quotations: DRAFT→SENT→ACCEPTED/REJECTED/EXPIRED/REVISED (changes create a new version). Manual payments: SUBMITTED→VERIFIED/REJECTED. Card payments: PENDING→SUCCESS/FAILED/CANCELLED.
+
+### Card payments (Stripe)
+Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the environment used by Docker Compose and set `APP_BASE_URL` to the public Eventra URL (default `http://localhost:8080`). Stripe Checkout hosts the card form; Eventra does not collect or store card numbers. Stripe Checkout accepts Visa and Mastercard, subject to the account's enabled payment methods and regional availability. Configure a Stripe webhook at `<APP_BASE_URL>/api/payments/stripe-webhook` for `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, and `payment_intent.payment_failed`. Signature verification is required; successful payments are confirmed from Stripe's API/webhook, not from the browser redirect.
 
 ## Not included (optional/extension items in the plan)
 Booking rescheduling, reviews, complaints, email/SMS, refunds, provider employees, S3 image upload, Swagger docs, Prometheus/Grafana. `/health` exists on every service. Role-wide notifications (e.g. "all planners") share one read-state.
