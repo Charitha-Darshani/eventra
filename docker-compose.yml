@@ -43,7 +43,12 @@ services:
   payment-service:
     <<: *common
     build: {context: ./backend, args: {SERVICE: payment-service}}
-    environment: {<<: *env, DATABASE_URL: "postgres://eventra:eventra@postgres:5432/payment_db"}
+    environment:
+      <<: *env
+      DATABASE_URL: "postgres://eventra:eventra@postgres:5432/payment_db"
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
   notification-service:
     <<: *common
     build: {context: ./backend, args: {SERVICE: notification-service}}
