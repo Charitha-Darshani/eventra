@@ -64,7 +64,7 @@ a.post('/api/payments/checkout-session', auth('customer'), ah(async (q, s) => {
   try {
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
       line_items: [{ quantity: 1, price_data: { currency: 'lkr', unit_amount: Math.round(Number(amount) * 100), product_data: { name: `Eventra quotation ${x.ref}` } } }],
       client_reference_id: String(p.id),
       metadata: { payment_id: String(p.id) },
