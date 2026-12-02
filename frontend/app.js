@@ -4,6 +4,8 @@ const api = async (path, method = 'GET', body) => {
   const d = await r.json().catch(() => ({})); if (r.status === 401 && path !== '/auth/login') { localStorage.clear(); location.reload(); }
   if (!r.ok) throw new Error(d.error || r.statusText); return d;
 };
+const ICONS={'My Events':'🎟️','Events':'🎟️','Browse Services':'🛍️','My Bookings':'📅','Bookings':'📅','Booking Requests':'📨','Quotations':'🧾','Payments':'💳','Payment Verification':'✅','Notifications':'🔔','My Services':'🎪','Users & Verification':'🛡️'}, EMO=['🎪','🎂','🍽️','🎶','💐'], hue = s => [...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
+const Stats = ({ items }) => h`<div class=stats>${items.map((x, i) => h`<div class="stat s${i % 4}" key=${x[0]}><b>${x[1]}</b><span>${x[0]}</span></div>`)}</div>`;
 const money = n => 'LKR ' + Number(n || 0).toLocaleString(), badge = s => h`<span class="badge ${s}">${s}</span>`;
 function useLoad(path, init = []) { const [d, setD] = useState(init); const load = useCallback(() => api(path).then(setD).catch(e => console.log(e.message)), [path]); useEffect(() => { load(); }, [load]); return [d, load]; }
 const act = (fn, reload) => async () => { try { await fn(); reload && reload(); } catch (e) { alert(e.message); } };
@@ -16,7 +18,7 @@ function Form({ fields, onSubmit, label = 'Submit' }) {
       : h`<input required=${f.req} type=${f.t || 'text'} value=${v[f.k] || ''} onInput=${e => set(f.k, f.t === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value)} />`}</label>`)}
     <button>${label}</button></form>`;
 }
-const Table = ({ cols, rows }) => h`<table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet</td></tr>`}</tbody></table>`;
+const Table = ({ cols, rows }) => h`<div class=tw><table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet. New items will show up here.</td></tr>`}</tbody></table></div>`;
 const NEXT = { SUBMITTED: ['UNDER_REVIEW', 'ACCEPTED', 'REJECTED'], UNDER_REVIEW: ['ACCEPTED', 'REJECTED'], ACCEPTED: ['PLANNING'], PLANNING: ['CONFIRMED'], CONFIRMED: ['COMPLETED'] };
 const EVENT_TYPES = ['Birthday', 'Wedding', 'Corporate', 'Anniversary', 'Other'];
 
@@ -29,8 +31,9 @@ function EventDetail({ id, user }) {
 }
 function Events({ user }) {
   const [ev, load] = useLoad('/events'), [open, setOpen] = useState(null), cust = user.role === 'customer';
-  return h`<div>${cust && h`<div class=card><h3>Create event</h3><${Form} label="Submit request" onSubmit=${async v => { await api('/events', 'POST', v); load(); }} fields=${[{ k: 'name', l: 'Name', req: 1 }, { k: 'type', l: 'Type', options: EVENT_TYPES, req: 1 }, { k: 'event_date', l: 'Date', t: 'date', req: 1 }, { k: 'start_time', l: 'Start', t: 'time' }, { k: 'end_time', l: 'End', t: 'time' }, { k: 'location', l: 'Location', req: 1 }, { k: 'guests', l: 'Guests', t: 'number', req: 1 }, { k: 'budget', l: 'Budget (LKR)', t: 'number' }, { k: 'description', l: 'Description' }]} /></div>`}
-    <${Table} rows=${ev} cols=${[['Event', r => r.name], ['Customer', r => r.customer_name], ['Date', r => r.event_date], ['Guests', r => r.guests], ['Budget', r => money(r.budget)], ['Status', r => badge(r.status)], ['Progress', r => r.tasks ? Math.round(100 * r.done / r.tasks) + '%' : '-'],
+  const n = f => ev.filter(e => f.includes(e.status)).length;
+  return h`<div><${Stats} items=${[['Total events', ev.length], ['Awaiting review', n(['SUBMITTED', 'UNDER_REVIEW'])], ['In planning', n(['ACCEPTED', 'PLANNING', 'CONFIRMED'])], ['Completed', n(['COMPLETED'])]]} />${cust && h`<div class=card><h3>Create event</h3><${Form} label="Submit request" onSubmit=${async v => { await api('/events', 'POST', v); load(); }} fields=${[{ k: 'name', l: 'Name', req: 1 }, { k: 'type', l: 'Type', options: EVENT_TYPES, req: 1 }, { k: 'event_date', l: 'Date', t: 'date', req: 1 }, { k: 'start_time', l: 'Start', t: 'time' }, { k: 'end_time', l: 'End', t: 'time' }, { k: 'location', l: 'Location', req: 1 }, { k: 'guests', l: 'Guests', t: 'number', req: 1 }, { k: 'budget', l: 'Budget (LKR)', t: 'number' }, { k: 'description', l: 'Description' }]} /></div>`}
+    <${Table} rows=${ev} cols=${[['Event', r => r.name], ['Customer', r => r.customer_name], ['Date', r => r.event_date], ['Guests', r => r.guests], ['Budget', r => money(r.budget)], ['Status', r => badge(r.status)], ['Progress', r => { const p = r.tasks ? Math.round(100 * r.done / r.tasks) : 0; return h`<div class=bar><i><u style=${{ width: p + '%' }}></u></i><span class=muted>${p}%</span></div>`; }],
       ['', r => h`${Btn('Details', () => setOpen(r.id), 'gray')}${cust && !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(r.status) && Btn('Cancel', act(() => api(`/events/${r.id}/status`, 'PATCH', { status: 'CANCELLED' }), load), 'red')}${!cust && (NEXT[r.status] || []).map(s => Btn(s, act(() => api(`/events/${r.id}/status`, 'PATCH', { status: s }), load), s === 'REJECTED' ? 'red' : ''))}`]]} />
     ${open && h`<${EventDetail} key=${open} id=${open} user=${user} />`}</div>`;
 }
@@ -39,8 +42,8 @@ function Browse() {
   const open = events.filter(e => ['SUBMITTED', 'UNDER_REVIEW', 'ACCEPTED', 'PLANNING', 'CONFIRMED'].includes(e.status));
   return h`<div><div class=card><label>Book for event<select value=${eid} onChange=${e => setEid(e.target.value)}><option value="">-- choose event --</option>${open.map(e => h`<option value=${e.id}>${e.name} (${e.event_date})</option>`)}</select></label></div>
     <div class=card><${Form} label="Search" onSubmit=${async v => setQ('?' + new URLSearchParams(Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x != null))))} fields=${[{ k: 'category', l: 'Category', options: cats.map(c => ({ v: c.id, t: c.name })) }, { k: 'location', l: 'Location' }, { k: 'minPrice', l: 'Min price', t: 'number' }, { k: 'maxPrice', l: 'Max price', t: 'number' }, { k: 'date', l: 'Available on', t: 'date' }, { k: 'guests', l: 'Guests', t: 'number' }]} /></div>
-    <div class=grid>${sv.map(s => h`<div class=card key=${s.id}><b>${s.name}</b> ${badge(s.category)}<p class=muted>${s.provider_name} · ${s.location || '-'}${s.capacity ? ' · up to ' + s.capacity : ''}</p><p>${s.description || ''}</p><p><b>${money(s.price)}</b> <span class=muted>${s.pricing_type}</span></p>
-      ${Btn('Request booking', act(async () => { if (!eid) throw new Error('Choose an event first'); const r = await api('/bookings', 'POST', { eventId: +eid, serviceId: s.id }); alert(r.message + ' (' + r.ref + ')'); }))}</div>`)}${!sv.length && h`<p class=muted>No services found.</p>`}</div></div>`;
+    <div class=grid>${sv.map(s => h`<div class="card svc" key=${s.id}><div class="band c${hue(s.category)}">${EMO[hue(s.category)]}</div><div class=in><b>${s.name}</b> ${badge(s.category)}<p class=muted>${s.provider_name} · ${s.location || '-'}${s.capacity ? ' · up to ' + s.capacity : ''}</p><p>${s.description || ''}</p><p><span class=price>${money(s.price)}</span> <span class=muted>${s.pricing_type}</span></p>
+      ${Btn('Request booking', act(async () => { if (!eid) throw new Error('Choose an event first'); const r = await api('/bookings', 'POST', { eventId: +eid, serviceId: s.id }); alert(r.message + ' (' + r.ref + ')'); }))}</div></div>`)}${!sv.length && h`<p class=muted>No services found.</p>`}</div></div>`;
 }
 function Bookings({ user }) {
   const [b, load] = useLoad('/bookings'), p = user.role === 'provider';
@@ -82,16 +85,19 @@ const TABS = {
 };
 function Auth({ onLogin }) {
   const [reg, setReg] = useState(false);
-  return h`<div class="card auth"><h2 style=${{ color: '#5b3df5' }}>Eventra</h2>
+  return h`<div class=authwrap><section class=hero><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><div class=brand><i>🎉</i>Eventra</div><h1>Plan the party. We'll handle the rest.</h1><p>Book venues, caterers and music, get quotes and track every task in one place.</p><div class=chips><span>🎂 Birthdays</span><span>💍 Weddings</span><span>🏢 Corporate</span></div></section>
+    <div class="card auth"><h2>${reg ? 'Create your account' : 'Welcome back'}</h2>
     <${Form} label=${reg ? 'Register' : 'Login'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
       fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
     <p><a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Have an account? Login' : 'New here? Register'}</a></p>
-    <p class=muted>Demo staff: planner@eventra.com / Planner@123 · admin@eventra.com / Admin@123</p></div>`;
+    <p class=muted>Demo staff: planner@eventra.com / Planner@123 · admin@eventra.com / Admin@123</p></div></div>`;
 }
 function App() {
   const [user, setUser] = useState(() => localStorage.user ? JSON.parse(localStorage.user) : null), [tab, setTab] = useState(0);
   if (!user) return h`<${Auth} onLogin=${setUser} />`;
   const tabs = TABS[user.role], Page = tabs[tab][1];
-  return h`<div><header><b>Eventra</b>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}>${t[0]}</button>`)}<span style=${{ marginLeft: 'auto' }} class=muted>${user.name} (${user.role})</span><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></header><main><${Page} key=${tab} user=${user} /></main></div>`;
+  return h`<div class=shell><aside class=side><div class=brand><i>🎉</i>Eventra</div>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}><span class=ic>${ICONS[t[0]] || '✨'}</span>${t[0]}</button>`)}
+    <div class=me><span class=av>${(user.name || '?')[0].toUpperCase()}</span><div><b>${user.name}</b><small>${user.role}</small></div><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></div></aside>
+    <main><div class=top><h1>${tabs[tab][0]}</h1></div><${Page} key=${tab} user=${user} /></main></div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} />`);
