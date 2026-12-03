@@ -113,7 +113,6 @@ function Auth({ onLogin }) {
         <${Form} label=${reg ? 'Create account' : 'Sign in'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
           fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email address', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
         <p class="auth-switch">${reg ? 'Already have an account?' : 'New to Eventra?'} <a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Sign in' : 'Create an account'}</a></p>
-        <div class="demo-note"><span class="demo-dot"></span><span>Demo access</span><small>Planner and admin accounts are listed below</small><code>planner@eventra.com / Planner@123</code><code>admin@eventra.com / Admin@123</code></div>
       </div>
       <p class="auth-legal">By continuing, you’re making space for something special.</p>
     </section>
