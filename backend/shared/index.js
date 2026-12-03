@@ -82,8 +82,8 @@ async function subscribe(queue, keys, handler) { // failed messages go to the de
     catch (e) { console.log('handler failed -> DLQ:', e.message); ch.nack(m, false, false); }
   });
 }
-function app(name) {
-  const a = express(); a.use(cors(), express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
+function app(name, jsonLimit = '100kb') {
+  const a = express(); a.use(cors(), express.json({ limit: jsonLimit, verify: (req, res, buf) => { req.rawBody = buf; } }));
   a.get('/health', async (q, s) => { try { await pool.query('SELECT 1'); s.json({ service: name, status: 'UP' }); } catch { s.status(503).json({ service: name, status: 'DOWN' }); } });
   return a;
 }
