@@ -18,6 +18,8 @@ function Form({ fields, onSubmit, label = 'Submit' }) {
       : h`<input required=${f.req} type=${f.t || 'text'} value=${v[f.k] || ''} onInput=${e => set(f.k, f.t === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value)} />`}</label>`)}
     <button>${label}</button></form>`;
 }
+const Table = ({ cols, rows }) => h`<div class="table-wrap"><table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet</td></tr>`}</tbody></table></div>`;
+=======
 const Table = ({ cols, rows }) => h`<div class=tw><table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet. New items will show up here.</td></tr>`}</tbody></table></div>`;
 const NEXT = { SUBMITTED: ['UNDER_REVIEW', 'ACCEPTED', 'REJECTED'], UNDER_REVIEW: ['ACCEPTED', 'REJECTED'], ACCEPTED: ['PLANNING'], PLANNING: ['CONFIRMED'], CONFIRMED: ['COMPLETED'] };
 const EVENT_TYPES = ['Birthday', 'Wedding', 'Corporate', 'Anniversary', 'Other'];
@@ -83,8 +85,42 @@ const TABS = {
   provider: [['My Services', MyServices], ['Booking Requests', Bookings], ['Notifications', Notifications]],
   admin: [['Users & Verification', Users], ['Events', Events], ['Bookings', Bookings], ['Payments', Payments], ['Notifications', Notifications]]
 };
+const NAV_ICONS = {
+  customer: ['◷', '✧', '▤', '◇', '↗', '○'],
+  planner: ['◷', '▤', '◇', '↗', '○'],
+  provider: ['✧', '▤', '○'],
+  admin: ['◎', '◷', '▤', '↗', '○']
+};
+const ROLE_LABELS = { customer: 'Your celebration, beautifully planned', planner: 'Plan every detail with confidence', provider: 'Grow your event business', admin: 'Your event operations at a glance' };
 function Auth({ onLogin }) {
   const [reg, setReg] = useState(false);
+  return h`<div class="auth-screen">
+    <section class="auth-story">
+      <a class="brand auth-brand" href="#"><span class="brand-mark">e</span><span>eventra</span></a>
+      <div class="story-copy">
+        <span class="eyebrow light">MAKE ROOM FOR THE MOMENT</span>
+        <h1>Good times<br />start with a<br /><em>great plan.</em></h1>
+        <p>One thoughtful place to bring every celebration together — from the first idea to the final toast.</p>
+        <div class="story-points"><span><b>✦</b> Find your perfect team</span><span><b>✦</b> Keep every detail in sync</span></div>
+      </div>
+      <div class="story-foot"><span>MADE FOR MOMENTS THAT MATTER</span><span>01 — 04</span></div>
+      <span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-mobile-brand"><span class="brand-mark">e</span><span>eventra</span></div>
+      <div class="auth-card">
+        <span class="eyebrow">${reg ? 'LET’S GET YOU STARTED' : 'WELCOME BACK'}</span>
+        <h2>${reg ? 'Create your account' : 'Sign in to Eventra'}</h2>
+        <p class="auth-subtitle">${reg ? 'A better way to bring your event to life.' : 'Your next great moment is just around the corner.'}</p>
+        <${Form} label=${reg ? 'Create account' : 'Sign in'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
+          fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email address', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
+        <p class="auth-switch">${reg ? 'Already have an account?' : 'New to Eventra?'} <a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Sign in' : 'Create an account'}</a></p>
+        <div class="demo-note"><span class="demo-dot"></span><span>Demo access</span><small>Planner and admin accounts are listed below</small><code>planner@eventra.com / Planner@123</code><code>admin@eventra.com / Admin@123</code></div>
+      </div>
+      <p class="auth-legal">By continuing, you’re making space for something special.</p>
+    </section>
+  </div>`;
+=======
   return h`<div class=authwrap><section class=hero><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><div class=brand><i>🎉</i>Eventra</div><h1>Plan the party. We'll handle the rest.</h1><p>Book venues, caterers and music, get quotes and track every task in one place.</p><div class=chips><span>🎂 Birthdays</span><span>💍 Weddings</span><span>🏢 Corporate</span></div></section>
     <div class="card auth"><h2>${reg ? 'Create your account' : 'Welcome back'}</h2>
     <${Form} label=${reg ? 'Register' : 'Login'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
@@ -111,12 +147,33 @@ function PaymentResult({ onReturn }) {
     return () => { active = false; clearTimeout(timer); };
   }, [paymentId, cancelled]);
   return h`<div class=authwrap><section class=hero><div class=brand><i>🎉</i>Eventra</div><h1>Secure checkout</h1><p>Your card details are handled by Stripe and are not stored by Eventra.</p></section><div class="card auth"><h2>Payment ${badge(result.status)}</h2><p>${result.message}</p><button onClick=${onReturn}>Return to Eventra</button></div></div>`;
+  
 }
 function App() {
   const [user, setUser] = useState(() => localStorage.user ? JSON.parse(localStorage.user) : null), [tab, setTab] = useState(0), [paymentReturn, setPaymentReturn] = useState(() => new URLSearchParams(location.search).has('payment_result'));
   if (!user) return h`<${Auth} onLogin=${setUser} />`;
   if (paymentReturn) return h`<${PaymentResult} onReturn=${() => { history.replaceState({}, '', location.pathname); setPaymentReturn(false); setTab(4); }} />`;
   const tabs = TABS[user.role], Page = tabs[tab][1];
+  const firstName = (user.name || 'there').trim().split(/\s+/)[0];
+  return h`<div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">e</span><span>eventra<small>EVENT STUDIO</small></span></a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav>${tabs.map((t, i) => h`<button class="nav-item ${i === tab ? 'active' : ''}" onClick=${() => setTab(i)}><span class="nav-icon">${NAV_ICONS[user.role][i]}</span><span>${t[0]}</span>${i === tab && h`<span class="nav-chevron">›</span>`}</button>`)}</nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note"><span class="note-spark">✦</span><b>A little inspiration</b><p>Great events aren't just planned. They're felt.</p></div>
+      <div class="sidebar-profile"><span class="avatar">${firstName.slice(0, 1).toUpperCase()}</span><span class="profile-copy"><b>${user.name}</b><small>${user.role}</small></span><button class="logout-button" aria-label="Log out" title="Log out" onClick=${() => { localStorage.clear(); setUser(null); }}>↗</button></div>
+    </aside>
+    <section class="workspace">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">e</span><b>eventra</b></div><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><b>${tabs[tab][0]}</b></div><div class="topbar-right"><span class="online-indicator"></span><span class="role-chip">${user.role}</span><span class="topbar-divider"></span><span class="topbar-name">${user.name}</span><span class="avatar small-avatar">${firstName.slice(0, 1).toUpperCase()}</span></div></header>
+      <main class="content">
+        <div class="page-heading"><div><span class="eyebrow">${ROLE_LABELS[user.role] || 'YOUR EVENT WORKSPACE'}</span><h1>${tab === 0 && user.role === 'customer' ? `Good to see you, ${firstName}` : tabs[tab][0]}</h1><p>${tab === 0 && user.role === 'customer' ? 'Let’s make your next gathering one to remember.' : 'All the details you need, right where you need them.'}</p></div><div class="date-chip"><span>◷</span>${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div></div>
+        <${Page} key=${tab} user=${user} />
+        <footer class="workspace-footer"><span>EVENTRA <b>·</b> MADE FOR MOMENTS THAT MATTER</span><span>Thoughtfully planned, together.</span></footer>
+      </main>
+    </section>
+  </div>`;
+=======
   return h`<div class=shell><aside class=side><div class=brand><i>🎉</i>Eventra</div>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}><span class=ic>${ICONS[t[0]] || '✨'}</span>${t[0]}</button>`)}
     <div class=me><span class=av>${(user.name || '?')[0].toUpperCase()}</span><div><b>${user.name}</b><small>${user.role}</small></div><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></div></aside>
     <main><div class=top><h1>${tabs[tab][0]}</h1></div><${Page} key=${tab} user=${user} /></main></div>`;
