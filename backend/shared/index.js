@@ -83,7 +83,7 @@ async function subscribe(queue, keys, handler) { // failed messages go to the de
   });
 }
 function app(name) {
-  const a = express(); a.use(cors(), express.json());
+  const a = express(); a.use(cors(), express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
   a.get('/health', async (q, s) => { try { await pool.query('SELECT 1'); s.json({ service: name, status: 'UP' }); } catch { s.status(503).json({ service: name, status: 'DOWN' }); } });
   return a;
 }
