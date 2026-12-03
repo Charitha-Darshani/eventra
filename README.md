@@ -16,6 +16,7 @@ React frontend ─► Nginx API Gateway (:8080) ─┬─► user-service       
 - **Sync REST** between services for immediate answers (provider verification, availability, event ownership), with a 3 s timeout and a simple circuit breaker (`backend/shared/index.js`).
 - **Async events** via RabbitMQ using the **Transactional Outbox**: the event is written in the same DB transaction as the business change, then relayed to the broker. If the broker or Notification service is down, nothing is lost. Failed messages go to a dead-letter queue (`eventra.dead`); the notification consumer is duplicate-safe.
 - **Double-booking protection**: approval takes a per-service `pg_advisory_xact_lock`, then re-checks time overlap against APPROVED bookings inside the transaction.
+- **Account profiles**: every role can change their display name and upload or remove a JPEG, PNG, or WebP profile picture from **Account settings** by clicking their name or avatar in the top-right (1 MB maximum).
 - **Security**: bcrypt, JWT, RBAC on every route, object-level checks (customers see only their own data), only VERIFIED providers can publish services, gateway rate limiting. `/internal/*` routes are not exposed by the gateway.
 
 ## Run
