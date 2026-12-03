@@ -94,7 +94,7 @@ function Auth({ onLogin }) {
   const [reg, setReg] = useState(false);
   return h`<div class="auth-screen">
     <section class="auth-story">
-      <a class="brand auth-brand" href="#"><span class="brand-mark">e</span><span>eventra</span></a>
+      <a class="brand auth-brand" href="#"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></a>
       <div class="story-copy">
         <span class="eyebrow light">MAKE ROOM FOR THE MOMENT</span>
         <h1>Good times<br />start with a<br /><em>great plan.</em></h1>
@@ -105,7 +105,7 @@ function Auth({ onLogin }) {
       <span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span>
     </section>
     <section class="auth-panel">
-      <div class="auth-mobile-brand"><span class="brand-mark">e</span><span>eventra</span></div>
+      <div class="auth-mobile-brand"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div>
       <div class="auth-card">
         <span class="eyebrow">${reg ? 'LET’S GET YOU STARTED' : 'WELCOME BACK'}</span>
         <h2>${reg ? 'Create your account' : 'Sign in to Eventra'}</h2>
@@ -136,7 +136,7 @@ function PaymentResult({ onReturn }) {
     if (paymentId) check(0); else setResult({ status: 'FAILED', message: 'Payment information is missing.' });
     return () => { active = false; clearTimeout(timer); };
   }, [paymentId, cancelled]);
-  return h`<div class=authwrap><section class=hero><div class=brand><i>🎉</i>Eventra</div><h1>Secure checkout</h1><p>Your card details are handled by Stripe and are not stored by Eventra.</p></section><div class="card auth"><h2>Payment ${badge(result.status)}</h2><p>${result.message}</p><button onClick=${onReturn}>Return to Eventra</button></div></div>`;
+  return h`<div class=authwrap><section class=hero><div class=brand><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div><h1>Secure checkout</h1><p>Your card details are handled by Stripe and are not stored by Eventra.</p></section><div class="card auth"><h2>Payment ${badge(result.status)}</h2><p>${result.message}</p><button onClick=${onReturn}>Return to Eventra</button></div></div>`;
   
 }
 function App() {
@@ -147,7 +147,7 @@ function App() {
   const firstName = (user.name || 'there').trim().split(/\s+/)[0];
   return h`<div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">e</span><span>eventra<small>EVENT STUDIO</small></span></a>
+      <a class="brand" href="#"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></a>
       <div class="nav-caption">WORKSPACE</div>
       <nav>${tabs.map((t, i) => h`<button class="nav-item ${i === tab ? 'active' : ''}" onClick=${() => setTab(i)}><span class="nav-icon">${NAV_ICONS[user.role][i]}</span><span>${t[0]}</span>${i === tab && h`<span class="nav-chevron">›</span>`}</button>`)}</nav>
       <div class="sidebar-spacer"></div>
@@ -155,7 +155,7 @@ function App() {
       <div class="sidebar-profile"><span class="avatar">${firstName.slice(0, 1).toUpperCase()}</span><span class="profile-copy"><b>${user.name}</b><small>${user.role}</small></span><button class="logout-button" aria-label="Log out" title="Log out" onClick=${() => { localStorage.clear(); setUser(null); }}>↗</button></div>
     </aside>
     <section class="workspace">
-      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">e</span><b>eventra</b></div><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><b>${tabs[tab][0]}</b></div><div class="topbar-right"><span class="online-indicator"></span><span class="role-chip">${user.role}</span><span class="topbar-divider"></span><span class="topbar-name">${user.name}</span><span class="avatar small-avatar">${firstName.slice(0, 1).toUpperCase()}</span></div></header>
+      <header class="topbar"><div class="mobile-brand"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><b>${tabs[tab][0]}</b></div><div class="topbar-right"><span class="online-indicator"></span><span class="role-chip">${user.role}</span><span class="topbar-divider"></span><span class="topbar-name">${user.name}</span><span class="avatar small-avatar">${firstName.slice(0, 1).toUpperCase()}</span></div></header>
       <main class="content">
         <div class="page-heading"><div><span class="eyebrow">${ROLE_LABELS[user.role] || 'YOUR EVENT WORKSPACE'}</span><h1>${tab === 0 && user.role === 'customer' ? `Good to see you, ${firstName}` : tabs[tab][0]}</h1><p>${tab === 0 && user.role === 'customer' ? 'Let’s make your next gathering one to remember.' : 'All the details you need, right where you need them.'}</p></div><div class="date-chip"><span>◷</span>${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div></div>
         <${Page} key=${tab} user=${user} />
