@@ -19,8 +19,6 @@ function Form({ fields, onSubmit, label = 'Submit' }) {
     <button>${label}</button></form>`;
 }
 const Table = ({ cols, rows }) => h`<div class="table-wrap"><table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet</td></tr>`}</tbody></table></div>`;
-=======
-const Table = ({ cols, rows }) => h`<div class=tw><table><thead><tr>${cols.map(c => h`<th>${c[0]}</th>`)}</tr></thead><tbody>${rows.map(r => h`<tr key=${r.id}>${cols.map(c => h`<td>${c[1](r)}</td>`)}</tr>`)}${!rows.length && h`<tr><td colspan=${cols.length} class=muted>Nothing here yet. New items will show up here.</td></tr>`}</tbody></table></div>`;
 const NEXT = { SUBMITTED: ['UNDER_REVIEW', 'ACCEPTED', 'REJECTED'], UNDER_REVIEW: ['ACCEPTED', 'REJECTED'], ACCEPTED: ['PLANNING'], PLANNING: ['CONFIRMED'], CONFIRMED: ['COMPLETED'] };
 const EVENT_TYPES = ['Birthday', 'Wedding', 'Corporate', 'Anniversary', 'Other'];
 
@@ -120,13 +118,6 @@ function Auth({ onLogin }) {
       <p class="auth-legal">By continuing, you’re making space for something special.</p>
     </section>
   </div>`;
-=======
-  return h`<div class=authwrap><section class=hero><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><div class=brand><i>🎉</i>Eventra</div><h1>Plan the party. We'll handle the rest.</h1><p>Book venues, caterers and music, get quotes and track every task in one place.</p><div class=chips><span>🎂 Birthdays</span><span>💍 Weddings</span><span>🏢 Corporate</span></div></section>
-    <div class="card auth"><h2>${reg ? 'Create your account' : 'Welcome back'}</h2>
-    <${Form} label=${reg ? 'Register' : 'Login'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
-      fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
-    <p><a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Have an account? Login' : 'New here? Register'}</a></p>
-    <p class=muted>Demo staff: planner@eventra.com / Planner@123 · admin@eventra.com / Admin@123</p></div></div>`;
 }
 function PaymentResult({ onReturn }) {
   const [result, setResult] = useState({ status: 'PENDING', message: 'Checking your payment...' });
@@ -173,9 +164,5 @@ function App() {
       </main>
     </section>
   </div>`;
-=======
-  return h`<div class=shell><aside class=side><div class=brand><i>🎉</i>Eventra</div>${tabs.map((t, i) => h`<button class="tab ${i === tab ? 'on' : ''}" onClick=${() => setTab(i)}><span class=ic>${ICONS[t[0]] || '✨'}</span>${t[0]}</button>`)}
-    <div class=me><span class=av>${(user.name || '?')[0].toUpperCase()}</span><div><b>${user.name}</b><small>${user.role}</small></div><button class="sm gray" onClick=${() => { localStorage.clear(); setUser(null); }}>Logout</button></div></aside>
-    <main><div class=top><h1>${tabs[tab][0]}</h1></div><${Page} key=${tab} user=${user} /></main></div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h`<${App} />`);
