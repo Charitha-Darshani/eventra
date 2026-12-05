@@ -7,12 +7,13 @@ const api = async (path, method = 'GET', body) => {
 const ICONS={'My Events':'🎟️','Events':'🎟️','Browse Services':'🛍️','My Bookings':'📅','Bookings':'📅','Booking Requests':'📨','Quotations':'🧾','Payments':'💳','Payment Verification':'✅','Notifications':'🔔','My Services':'🎪','Users & Verification':'🛡️'}, EMO=['🎪','🎂','🍽️','🎶','💐'], hue = s => [...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
 const Stats = ({ items }) => h`<div class=stats>${items.map((x, i) => h`<div class="stat s${i % 4}" key=${x[0]}><b>${x[1]}</b><span>${x[0]}</span></div>`)}</div>`;
 const money = n => 'LKR ' + Number(n || 0).toLocaleString(), badge = s => h`<span class="badge ${s}">${s}</span>`;
+const Avatar = ({ user, small = false }) => h`<span class="avatar ${small ? 'small-avatar' : ''}">${user.avatarUrl ? h`<img src=${user.avatarUrl} alt="" />` : ((user.name || '?').trim()[0] || '?').toUpperCase()}</span>`;
 function useLoad(path, init = []) { const [d, setD] = useState(init); const load = useCallback(() => api(path).then(setD).catch(e => console.log(e.message)), [path]); useEffect(() => { load(); }, [load]); return [d, load]; }
 const act = (fn, reload) => async () => { try { await fn(); reload && reload(); } catch (e) { alert(e.message); } };
 const Btn = (t, fn, cls = '') => h`<button class="sm ${cls}" onClick=${fn}>${t}</button>`;
-function Form({ fields, onSubmit, label = 'Submit' }) {
+function Form({ fields, onSubmit, onError, label = 'Submit' }) {
   const [v, setV] = useState({}); const set = (k, x) => setV({ ...v, [k]: x });
-  return h`<form onSubmit=${async e => { e.preventDefault(); try { await onSubmit(v); setV({}); } catch (x) { alert(x.message); } }}>
+  return h`<form onSubmit=${async e => { e.preventDefault(); try { await onSubmit(v); setV({}); } catch (x) { onError ? onError(x) : alert(x.message); } }}>
     ${fields.map(f => h`<label key=${f.k}>${f.l}${f.options
       ? h`<select required=${f.req} value=${v[f.k] || ''} onChange=${e => set(f.k, e.target.value)}><option value="">--</option>${f.options.map(o => h`<option key=${o.v ?? o} value=${o.v ?? o}>${o.t ?? o}</option>`)}</select>`
       : h`<input required=${f.req} type=${f.t || 'text'} value=${v[f.k] || ''} onInput=${e => set(f.k, f.t === 'number' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value)} />`}</label>`)}
@@ -73,6 +74,62 @@ function Users() {
   return h`<${Table} rows=${u} cols=${[['Name', r => r.name], ['Email', r => r.email], ['Role', r => r.role], ['Status', r => badge(r.status)], ['Provider', r => r.company_name ? r.company_name + ' ' : ''], ['Verification', r => r.verification_status ? badge(r.verification_status) : '-'],
     ['', r => h`${r.role === 'provider' && r.verification_status !== 'VERIFIED' && Btn('Verify', act(() => api(`/admin/providers/${r.id}/verify`, 'PATCH', { status: 'VERIFIED' }), load))}${r.role === 'provider' && r.verification_status === 'PENDING' && Btn('Reject', act(() => api(`/admin/providers/${r.id}/verify`, 'PATCH', { status: 'REJECTED' }), load), 'red')}${r.role !== 'admin' && Btn(r.status === 'ACTIVE' ? 'Suspend' : 'Activate', act(() => api(`/users/${r.id}/status`, 'PATCH', { status: r.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }), load), 'gray')}`]]} />`;
 }
+function Account({ user, onUpdate }) {
+  const [name, setName] = useState(user.name || ''), [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || ''), [saving, setSaving] = useState(false), [loading, setLoading] = useState(true), [message, setMessage] = useState(''), [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    api('/auth/profile').then(profile => {
+      if (!active) return;
+      const current = { ...user, name: profile.name, avatarUrl: profile.avatarUrl };
+      setName(profile.name); setAvatarUrl(profile.avatarUrl || '');
+      localStorage.user = JSON.stringify(current);
+      onUpdate(current);
+    }).catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  const selectAvatar = event => {
+    const file = event.target.files[0];
+    setError(''); setMessage('');
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Choose a JPEG, PNG, or WebP image.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setError('The image must be 1 MB or smaller.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setAvatarUrl(reader.result);
+    reader.onerror = () => setError('Could not read the selected image.');
+    reader.readAsDataURL(file);
+  };
+  const save = async event => {
+    event.preventDefault();
+    setSaving(true); setError(''); setMessage('');
+    try {
+      const profile = await api('/auth/profile', 'PATCH', { name, avatarUrl: avatarUrl || null });
+      const updated = { ...user, name: profile.name, avatarUrl: profile.avatarUrl };
+      localStorage.token = profile.token;
+      localStorage.user = JSON.stringify(updated);
+      onUpdate(updated);
+      setName(profile.name);
+      setAvatarUrl(profile.avatarUrl || '');
+      setMessage('Your account details have been updated.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return h`<div class="card account-card"><h3>Account details</h3><p class="muted">Update the name and picture shown in your Eventra workspace.</p>
+    <div class="account-photo"><${Avatar} user=${{ ...user, name, avatarUrl }} /><div><label>Profile picture<input type="file" accept="image/jpeg,image/png,image/webp" disabled=${loading || saving} onChange=${selectAvatar} /><small>JPEG, PNG, or WebP · up to 1 MB</small></label>${avatarUrl && h`<button type="button" class="sm gray" disabled=${loading || saving} onClick=${() => { setAvatarUrl(''); setMessage(''); }}>Remove picture</button>`}</div></div>
+    <form onSubmit=${save}><label>Full name<input required maxLength="80" disabled=${loading || saving} value=${name} onInput=${e => setName(e.target.value)} /></label><button disabled=${loading || saving}>${loading ? 'Loading…' : saving ? 'Saving…' : 'Save changes'}</button></form>
+    ${error && h`<p class="account-error" role="alert">${error}</p>`}${message && h`<p class="account-success" role="status">${message}</p>`}
+  </div>`;
+}
 function Notifications() {
   const [n, load] = useLoad('/notifications'); useEffect(() => { const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
   return h`<div>${n.map(x => h`<div class=card key=${x.id} style=${{ opacity: x.is_read ? .6 : 1 }}><span class=${x.is_read ? '' : 'unread'}>${x.title}</span> <span class=muted>${new Date(x.created_at).toLocaleString()}</span><div>${x.message}</div>${!x.is_read && Btn('Mark read', act(() => api(`/notifications/${x.id}/read`, 'PATCH'), load), 'gray')}</div>`)}${!n.length && h`<p class=muted>No notifications.</p>`}</div>`;
@@ -91,10 +148,10 @@ const NAV_ICONS = {
 };
 const ROLE_LABELS = { customer: 'Your celebration, beautifully planned', planner: 'Plan every detail with confidence', provider: 'Grow your event business', admin: 'Your event operations at a glance' };
 function Auth({ onLogin }) {
-  const [reg, setReg] = useState(false);
+  const [reg, setReg] = useState(false), [notice, setNotice] = useState(null), [error, setError] = useState('');
   return h`<div class="auth-screen">
     <section class="auth-story">
-      <a class="brand auth-brand" href="#"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></a>
+      <a class="brand auth-brand" href="#"><span class="brand-mark">e</span><span>eventra</span></a>
       <div class="story-copy">
         <span class="eyebrow light">MAKE ROOM FOR THE MOMENT</span>
         <h1>Good times<br />start with a<br /><em>great plan.</em></h1>
@@ -105,14 +162,16 @@ function Auth({ onLogin }) {
       <span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span>
     </section>
     <section class="auth-panel">
-      <div class="auth-mobile-brand"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div>
+      <div class="auth-mobile-brand"><span class="brand-mark">e</span><span>eventra</span></div>
       <div class="auth-card">
         <span class="eyebrow">${reg ? 'LET’S GET YOU STARTED' : 'WELCOME BACK'}</span>
         <h2>${reg ? 'Create your account' : 'Sign in to Eventra'}</h2>
         <p class="auth-subtitle">${reg ? 'A better way to bring your event to life.' : 'Your next great moment is just around the corner.'}</p>
-        <${Form} label=${reg ? 'Create account' : 'Sign in'} onSubmit=${async v => { if (reg) { await api('/auth/register', 'POST', v); alert(v.role === 'provider' ? 'Registered. An administrator must verify your provider account before you can publish services.' : 'Registered. Please log in.'); setReg(false); } else { const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
+        ${notice && h`<div class="auth-notice" role="status" aria-live="polite"><span class="auth-notice-icon" aria-hidden="true">✓</span><div><h3>${notice.title}</h3><p>${notice.message}</p></div></div>`}
+        ${error && h`<div class="auth-error" role="alert" aria-live="assertive">${error}</div>`}
+        <${Form} label=${reg ? 'Create account' : 'Sign in'} onError=${e => { const messages = { 'Email already registered': 'This email is already registered. Sign in instead, or use a different email address.', 'Invalid email or password': 'We couldn’t sign you in. Check your email and password and try again.', 'Valid name and email required': 'Please enter your name and a valid email address.' }; setNotice(null); setError(messages[e.message] || e.message); }} onSubmit=${async v => { setError(''); if (reg) { await api('/auth/register', 'POST', v); setNotice(v.role === 'provider' ? { title: 'Thanks for registering as a provider!', message: 'We’ve received your registration. You can sign in now; an administrator will review your profile, and you’ll be able to publish services once it’s approved.' } : { title: 'Your account is ready', message: 'Registration is complete. Sign in with your email and password to continue.' }); setReg(false); } else {         const r = await api('/auth/login', 'POST', v); localStorage.token = r.token; localStorage.user = JSON.stringify(r.user); onLogin(r.user); } }}
           fields=${[...(reg ? [{ k: 'name', l: 'Full name', req: 1 }, { k: 'role', l: 'I am a', options: ['customer', 'provider'], req: 1 }, { k: 'companyName', l: 'Company (providers)' }] : []), { k: 'email', l: 'Email address', t: 'email', req: 1 }, { k: 'password', l: 'Password (min 8)', t: 'password', req: 1 }]} />
-        <p class="auth-switch">${reg ? 'Already have an account?' : 'New to Eventra?'} <a href="#" onClick=${e => { e.preventDefault(); setReg(!reg); }}>${reg ? 'Sign in' : 'Create an account'}</a></p>
+        <p class="auth-switch">${reg ? 'Already have an account?' : 'New to Eventra?'} <a href="#" onClick=${e => { e.preventDefault(); setNotice(null); setError(''); setReg(!reg); }}>${reg ? 'Sign in' : 'Create an account'}</a></p>
       </div>
       <p class="auth-legal">By continuing, you’re making space for something special.</p>
     </section>
@@ -136,29 +195,29 @@ function PaymentResult({ onReturn }) {
     if (paymentId) check(0); else setResult({ status: 'FAILED', message: 'Payment information is missing.' });
     return () => { active = false; clearTimeout(timer); };
   }, [paymentId, cancelled]);
-  return h`<div class=authwrap><section class=hero><div class=brand><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div><h1>Secure checkout</h1><p>Your card details are handled by Stripe and are not stored by Eventra.</p></section><div class="card auth"><h2>Payment ${badge(result.status)}</h2><p>${result.message}</p><button onClick=${onReturn}>Return to Eventra</button></div></div>`;
+  return h`<div class=authwrap><section class=hero><div class=brand><i>🎉</i>Eventra</div><h1>Secure checkout</h1><p>Your card details are handled by Stripe and are not stored by Eventra.</p></section><div class="card auth"><h2>Payment ${badge(result.status)}</h2><p>${result.message}</p><button onClick=${onReturn}>Return to Eventra</button></div></div>`;
   
 }
 function App() {
-  const [user, setUser] = useState(() => localStorage.user ? JSON.parse(localStorage.user) : null), [tab, setTab] = useState(0), [paymentReturn, setPaymentReturn] = useState(() => new URLSearchParams(location.search).has('payment_result'));
+  const [user, setUser] = useState(() => localStorage.user ? JSON.parse(localStorage.user) : null), [tab, setTab] = useState(0), [accountOpen, setAccountOpen] = useState(false), [paymentReturn, setPaymentReturn] = useState(() => new URLSearchParams(location.search).has('payment_result'));
   if (!user) return h`<${Auth} onLogin=${setUser} />`;
   if (paymentReturn) return h`<${PaymentResult} onReturn=${() => { history.replaceState({}, '', location.pathname); setPaymentReturn(false); setTab(4); }} />`;
-  const tabs = TABS[user.role], Page = tabs[tab][1];
+  const tabs = TABS[user.role], Page = accountOpen ? Account : tabs[tab][1];
   const firstName = (user.name || 'there').trim().split(/\s+/)[0];
   return h`<div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></a>
+      <a class="brand" href="#"><span class="brand-mark">e</span><span>eventra<small>EVENT STUDIO</small></span></a>
       <div class="nav-caption">WORKSPACE</div>
-      <nav>${tabs.map((t, i) => h`<button class="nav-item ${i === tab ? 'active' : ''}" onClick=${() => setTab(i)}><span class="nav-icon">${NAV_ICONS[user.role][i]}</span><span>${t[0]}</span>${i === tab && h`<span class="nav-chevron">›</span>`}</button>`)}</nav>
+      <nav>${tabs.map((t, i) => h`<button class="nav-item ${!accountOpen && i === tab ? 'active' : ''}" onClick=${() => { setTab(i); setAccountOpen(false); }}><span class="nav-icon">${NAV_ICONS[user.role][i]}</span><span>${t[0]}</span>${!accountOpen && i === tab && h`<span class="nav-chevron">›</span>`}</button>`)}</nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-note"><span class="note-spark">✦</span><b>A little inspiration</b><p>Great events aren't just planned. They're felt.</p></div>
-      <div class="sidebar-profile"><span class="avatar">${firstName.slice(0, 1).toUpperCase()}</span><span class="profile-copy"><b>${user.name}</b><small>${user.role}</small></span><button class="logout-button" aria-label="Log out" title="Log out" onClick=${() => { localStorage.clear(); setUser(null); }}>↗</button></div>
+      <div class="sidebar-profile"><${Avatar} user=${user} /><span class="profile-copy"><b>${user.name}</b><small>${user.role}</small></span><button class="logout-button" aria-label="Log out" title="Log out" onClick=${() => { localStorage.clear(); setUser(null); }}>↗</button></div>
     </aside>
     <section class="workspace">
-      <header class="topbar"><div class="mobile-brand"><img class="brand-logo" src="assets/eventra-logo.png" alt="Eventra logo" /></div><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><b>${tabs[tab][0]}</b></div><div class="topbar-right"><span class="online-indicator"></span><span class="role-chip">${user.role}</span><span class="topbar-divider"></span><span class="topbar-name">${user.name}</span><span class="avatar small-avatar">${firstName.slice(0, 1).toUpperCase()}</span></div></header>
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">e</span><b>eventra</b></div><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><b>${accountOpen ? 'Account settings' : tabs[tab][0]}</b></div><div class="topbar-right"><span class="online-indicator"></span><span class="role-chip">${user.role}</span><span class="topbar-divider"></span><button type="button" class="account-trigger" aria-label=${`Account settings for ${user.name}`} title="Account settings" onClick=${() => setAccountOpen(true)}><span class="topbar-name">${user.name}</span><${Avatar} user=${user} small=${true} /></button></div></header>
       <main class="content">
-        <div class="page-heading"><div><span class="eyebrow">${ROLE_LABELS[user.role] || 'YOUR EVENT WORKSPACE'}</span><h1>${tab === 0 && user.role === 'customer' ? `Good to see you, ${firstName}` : tabs[tab][0]}</h1><p>${tab === 0 && user.role === 'customer' ? 'Let’s make your next gathering one to remember.' : 'All the details you need, right where you need them.'}</p></div><div class="date-chip"><span>◷</span>${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div></div>
-        <${Page} key=${tab} user=${user} />
+        <div class="page-heading"><div><span class="eyebrow">${accountOpen ? 'YOUR PROFILE' : ROLE_LABELS[user.role] || 'YOUR EVENT WORKSPACE'}</span><h1>${accountOpen ? 'Account settings' : tab === 0 && user.role === 'customer' ? `Good to see you, ${firstName}` : tabs[tab][0]}</h1><p>${accountOpen ? 'Manage the name and picture shown on your account.' : tab === 0 && user.role === 'customer' ? 'Let’s make your next gathering one to remember.' : 'All the details you need, right where you need them.'}</p></div><div class="date-chip"><span>◷</span>${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div></div>
+        <${Page} key=${accountOpen ? 'account' : tab} user=${user} onUpdate=${setUser} />
         <footer class="workspace-footer"><span>EVENTRA <b>·</b> MADE FOR MOMENTS THAT MATTER</span><span>Thoughtfully planned, together.</span></footer>
       </main>
     </section>
